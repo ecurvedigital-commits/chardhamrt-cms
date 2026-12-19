@@ -26,8 +26,43 @@ export const listBrochures = asyncHandler(async (req, res) => {
   return ok(res, items);
 });
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function assertUniqueBrochure({ title, routePath, excludeId = null }) {
+  const excludeFilter = excludeId ? { _id: { $ne: excludeId } } : {};
+
+  if (title) {
+    const duplicateTitle = await Brochure.findOne({
+      ...excludeFilter,
+      title: { $regex: `^${escapeRegex(title.trim())}$`, $options: 'i' },
+    }).lean();
+    if (duplicateTitle) {
+      throw new AppError(
+        `An itinerary named "${duplicateTitle.title}" already exists. Please use a different name or edit the existing one.`,
+        409
+      );
+    }
+  }
+
+  if (routePath) {
+    const duplicateRoute = await Brochure.findOne({
+      ...excludeFilter,
+      routePath: routePath.trim(),
+    }).lean();
+    if (duplicateRoute) {
+      throw new AppError(
+        `That trip page is already linked to "${duplicateRoute.title}". Please edit that brochure instead.`,
+        409
+      );
+    }
+  }
+}
+
 export const createBrochure = asyncHandler(async (req, res) => {
   const data = req.validated.body;
+  await assertUniqueBrochure({ title: data.title, routePath: data.routePath });
   const item = await Brochure.create(data);
   return ok(res, item, 'Brochure created successfully', 201);
 });
@@ -40,6 +75,11 @@ export const updateBrochure = asyncHandler(async (req, res) => {
   }
 
   const data = req.validated.body;
+  await assertUniqueBrochure({
+    title: data.title !== undefined ? data.title : existing.title,
+    routePath: data.routePath !== undefined ? data.routePath : existing.routePath,
+    excludeId: id,
+  });
   const previousPdfUrl = existing.pdfUrl;
 
   Object.assign(existing, data);

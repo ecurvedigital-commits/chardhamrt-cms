@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileDown, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { apiRequest, resolveMediaUrl, uploadMediaFile } from '../api/client.js';
@@ -66,6 +66,8 @@ export default function BrochuresPage() {
 
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [customCategoryMode, setCustomCategoryMode] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
   const [uploading, setUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -73,6 +75,18 @@ export default function BrochuresPage() {
     queryKey: ['brochures'],
     queryFn: () => apiRequest('/api/admin/brochures'),
   });
+
+  const allCategories = useMemo(() => {
+    const seen = new Set(CATEGORIES);
+    const merged = [...CATEGORIES];
+    for (const item of items) {
+      if (item.category && !seen.has(item.category)) {
+        seen.add(item.category);
+        merged.push(item.category);
+      }
+    }
+    return merged;
+  }, [items]);
 
   const saveMutation = useMutation({
     mutationFn: ({ id, payload }) =>
@@ -102,11 +116,15 @@ export default function BrochuresPage() {
 
   const openNew = () => {
     setEditing(null);
+    setCustomCategoryMode(false);
+    setCustomCategory('');
     setForm(EMPTY_FORM);
   };
 
   const openEdit = (item) => {
     setEditing(item);
+    setCustomCategoryMode(false);
+    setCustomCategory('');
     setForm({
       title: item.title || '',
       category: item.category || CATEGORIES[0],
@@ -122,6 +140,8 @@ export default function BrochuresPage() {
 
   const closeForm = () => {
     setEditing(null);
+    setCustomCategoryMode(false);
+    setCustomCategory('');
     setForm(EMPTY_FORM);
   };
 
@@ -167,14 +187,36 @@ export default function BrochuresPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.title.trim()) {
+    const trimmedTitle = form.title.trim();
+    if (!trimmedTitle) {
       toast.error('Title is required');
       return;
     }
+
+    const finalCategory = customCategoryMode ? customCategory.trim() : form.category.trim();
+    if (!finalCategory) {
+      toast.error('Please enter a category name');
+      return;
+    }
+
+    const duplicate = items.find(
+      (item) =>
+        item._id !== editing?._id &&
+        item.title.trim().toLowerCase() === trimmedTitle.toLowerCase()
+    );
+    if (duplicate) {
+      toast.error(
+        `An itinerary named "${duplicate.title}" already exists. Please edit it or use a different name.`
+      );
+      return;
+    }
+
     saveMutation.mutate({
       id: editing?._id,
       payload: {
         ...form,
+        title: trimmedTitle,
+        category: finalCategory,
         sortOrder: Number(form.sortOrder) || 0,
         fileSize: Number(form.fileSize) || 0,
       },
@@ -232,18 +274,41 @@ export default function BrochuresPage() {
           </div>
 
           <div>
-            <label className="label">Category *</label>
-            <select
-              className="input-field"
-              value={form.category}
-              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="label !mb-0">Category *</label>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomCategoryMode((prev) => !prev);
+                  setCustomCategory('');
+                }}
+                className="text-xs font-semibold text-saffron-600 hover:underline"
+              >
+                {customCategoryMode ? 'Use existing category' : '+ New custom category'}
+              </button>
+            </div>
+            {customCategoryMode ? (
+              <input
+                type="text"
+                required
+                className="input-field"
+                placeholder="e.g. Senior Citizen Special"
+                value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+              />
+            ) : (
+              <select
+                className="input-field"
+                value={form.category}
+                onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
+              >
+                {allCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div>
