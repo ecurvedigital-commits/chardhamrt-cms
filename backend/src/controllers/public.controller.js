@@ -44,6 +44,9 @@ export async function buildAggregatedHomePayload() {
           videos: (config.hero.videos || [])
             .filter((v) => v.isActive !== false)
             .sort((a, b) => (a.order || 0) - (b.order || 0)),
+          mobileVideos: (config.hero.mobileVideos || [])
+            .filter((v) => v.isActive !== false)
+            .sort((a, b) => (a.order || 0) - (b.order || 0)),
         }
       : {},
     heroSlider: config.heroSlider

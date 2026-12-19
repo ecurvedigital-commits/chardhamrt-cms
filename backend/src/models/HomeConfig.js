@@ -31,6 +31,15 @@ const homeConfigSchema = new mongoose.Schema(
           isActive: { type: Boolean, default: true },
         },
       ],
+      mobileVideos: [
+        {
+          title: { type: String, default: '' },
+          videoUrl: { type: String, required: true },
+          posterUrl: { type: String, default: '' },
+          order: { type: Number, default: 0 },
+          isActive: { type: Boolean, default: true },
+        },
+      ],
       quickLinks: [
         {
           label: { type: String, required: true },
