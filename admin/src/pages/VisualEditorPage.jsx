@@ -300,10 +300,20 @@ export default function VisualEditorPage() {
           value={page}
           onChange={(e) => openPage(e.target.value)}
         >
-          {!pages.some((p) => p.path === page) && <option value={page}>{page.slice(1)}</option>}
+          {!pages.some((p) => p.path === page) && (
+            <option value={page}>
+              {page === '/index.html'
+                ? 'Home Page'
+                : page
+                    .replace(/^\//, '')
+                    .replace(/\.html$/i, '')
+                    .replace(/[_-]+/g, ' ')
+                    .replace(/\b\w/g, (c) => c.toUpperCase())}
+            </option>
+          )}
           {pages.map((p) => (
             <option key={p.path} value={p.path}>
-              {p.path.slice(1)}
+              {p.path === '/index.html' ? 'Home Page' : p.title || p.path.replace(/^\//, '').replace(/\.html$/i, '')}
             </option>
           ))}
         </select>
