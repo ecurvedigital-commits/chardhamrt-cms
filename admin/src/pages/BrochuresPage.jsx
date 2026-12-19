@@ -372,15 +372,21 @@ export default function BrochuresPage() {
 
       {/* Existing Brochures List */}
       <div className="card">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">
-          Uploaded Brochures ({items.length})
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">
+            All Trip Brochures ({items.length})
+          </h2>
+          <p className="text-xs text-slate-500">
+            {items.filter((i) => i.pdfUrl).length} PDF uploaded ·{' '}
+            {items.filter((i) => !i.pdfUrl).length} waiting for PDF
+          </p>
+        </div>
 
         {isLoading ? (
           <p className="text-sm text-slate-500">Loading brochures...</p>
         ) : items.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500">
-            No custom PDF brochures uploaded yet. Use the form above to upload your first trip itinerary PDF.
+            No brochures yet. Use the form above to add your first trip itinerary PDF.
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -395,6 +401,15 @@ export default function BrochuresPage() {
                     <span className="rounded-full bg-saffron-50 px-2 py-0.5 text-[11px] font-medium text-saffron-700">
                       {item.category}
                     </span>
+                    {item.pdfUrl ? (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        PDF Ready
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                        No PDF yet
+                      </span>
+                    )}
                     {!item.isActive && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
                         Hidden
@@ -407,7 +422,7 @@ export default function BrochuresPage() {
                       ? ` · PDF: ${item.originalName || 'uploaded.pdf'} ${
                           item.fileSize ? `(${formatFileSize(item.fileSize)})` : ''
                         }`
-                      : ' · No PDF uploaded yet'}
+                      : ' · Click Upload PDF to attach brochure'}
                   </p>
                 </div>
 
@@ -420,16 +435,28 @@ export default function BrochuresPage() {
                       className="btn-secondary py-1.5 text-xs"
                     >
                       <FileDown className="h-3.5 w-3.5" />
-                      PDF
+                      View PDF
                     </a>
                   )}
                   <button
                     type="button"
-                    onClick={() => openEdit(item)}
-                    className="btn-secondary py-1.5 text-xs"
+                    onClick={() => {
+                      openEdit(item);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={item.pdfUrl ? 'btn-secondary py-1.5 text-xs' : 'btn-primary py-1.5 text-xs'}
                   >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
+                    {item.pdfUrl ? (
+                      <>
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload PDF
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
