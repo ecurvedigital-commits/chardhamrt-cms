@@ -32,14 +32,15 @@ export async function saveUploadedFile(file) {
   const ext = path.extname(file.originalname || '').toLowerCase() || '.bin';
   const randomName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
   const isVideo = file.mimetype.startsWith('video/');
+  const isPdf = file.mimetype === 'application/pdf';
 
   if (env.storageDriver === 'cloudinary') {
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           folder: env.cloudinary.folder,
-          public_id: path.parse(randomName).name,
-          resource_type: isVideo ? 'video' : 'image',
+          public_id: isPdf ? randomName : path.parse(randomName).name,
+          resource_type: isVideo ? 'video' : isPdf ? 'raw' : 'image',
         },
         (err, res) => (err ? reject(err) : resolve(res))
       );
@@ -49,6 +50,7 @@ export async function saveUploadedFile(file) {
     return {
       url: result.secure_url,
       publicId: result.public_id,
+      originalName: file.originalname || randomName,
       mimeType: file.mimetype,
       size: file.size,
       driver: 'cloudinary',
@@ -62,6 +64,7 @@ export async function saveUploadedFile(file) {
   return {
     url: `/uploads/${randomName}`,
     filename: randomName,
+    originalName: file.originalname || randomName,
     mimeType: file.mimetype,
     size: file.size,
     driver: 'local',
@@ -76,10 +79,11 @@ export async function deleteFileByUrl(fileUrl) {
       const parts = fileUrl.split('/upload/');
       if (parts[1]) {
         const withoutVersion = parts[1].replace(/^v\d+\//, '');
-        const publicId = withoutVersion.replace(/\.[^/.]+$/, '');
         const isVideo = /\.(mp4|webm)$/i.test(fileUrl);
+        const isPdf = /\.pdf$/i.test(fileUrl);
+        const publicId = isPdf ? withoutVersion : withoutVersion.replace(/\.[^/.]+$/, '');
         await cloudinary.uploader.destroy(publicId, {
-          resource_type: isVideo ? 'video' : 'image',
+          resource_type: isVideo ? 'video' : isPdf ? 'raw' : 'image',
         });
       }
       return;

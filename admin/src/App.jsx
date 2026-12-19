@@ -11,6 +11,7 @@ import NavigationPage from './pages/NavigationPage.jsx';
 import HeroPage from './pages/HeroPage.jsx';
 import HeroSliderPage from './pages/HeroSliderPage.jsx';
 import PackagesPage from './pages/PackagesPage.jsx';
+import BrochuresPage from './pages/BrochuresPage.jsx';
 import TrustPage from './pages/TrustPage.jsx';
 import StoryPage from './pages/StoryPage.jsx';
 import PartnersPage from './pages/PartnersPage.jsx';
@@ -67,6 +68,7 @@ function ProtectedRoutes() {
         <Route path="hero" element={<HeroPage />} />
         <Route path="hero-slider" element={<HeroSliderPage />} />
         <Route path="packages" element={<PackagesPage />} />
+        <Route path="brochures" element={<BrochuresPage />} />
         <Route path="trust" element={<TrustPage />} />
         <Route path="story" element={<StoryPage />} />
         <Route path="partners" element={<PartnersPage />} />

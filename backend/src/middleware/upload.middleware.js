@@ -12,9 +12,12 @@ const IMAGE_MIMES = new Set([
 ]);
 
 const VIDEO_MIMES = new Set(['video/mp4', 'video/webm']);
+const PDF_MIMES = new Set(['application/pdf']);
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg']);
 const VIDEO_EXTS = new Set(['.mp4', '.webm']);
+const PDF_EXTS = new Set(['.pdf']);
+const MAX_PDF_SIZE_BYTES = 25 * 1024 * 1024;
 
 const storage = multer.memoryStorage();
 
@@ -27,11 +30,12 @@ const upload = multer({
     const ext = path.extname(file.originalname || '').toLowerCase();
     const isImage = IMAGE_MIMES.has(file.mimetype) && IMAGE_EXTS.has(ext);
     const isVideo = VIDEO_MIMES.has(file.mimetype) && VIDEO_EXTS.has(ext);
+    const isPdf = PDF_MIMES.has(file.mimetype) && PDF_EXTS.has(ext);
 
-    if (!isImage && !isVideo) {
+    if (!isImage && !isVideo && !isPdf) {
       return cb(
         new AppError(
-          'Unsupported file type. Allowed images: jpg, png, webp, svg. Allowed videos: mp4, webm.',
+          'Unsupported file type. Allowed images: jpg, png, webp, svg. Allowed videos: mp4, webm. Allowed documents: pdf.',
           400
         )
       );
@@ -54,12 +58,13 @@ export function handleSingleUpload(req, res, next) {
     }
 
     const isVideo = VIDEO_MIMES.has(req.file.mimetype);
-    const limit = isVideo ? env.maxVideoSizeBytes : env.maxImageSizeBytes;
+    const isPdf = PDF_MIMES.has(req.file.mimetype);
+    const limit = isVideo ? env.maxVideoSizeBytes : isPdf ? MAX_PDF_SIZE_BYTES : env.maxImageSizeBytes;
     if (req.file.size > limit) {
       const limitMb = Math.round(limit / (1024 * 1024));
       return next(
         new AppError(
-          `${isVideo ? 'Video' : 'Image'} exceeds maximum size limit of ${limitMb} MB.`,
+          `${isVideo ? 'Video' : isPdf ? 'PDF' : 'Image'} exceeds maximum size limit of ${limitMb} MB.`,
           400
         )
       );

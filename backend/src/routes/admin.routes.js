@@ -35,6 +35,14 @@ import {
 } from '../controllers/adminContent.controller.js';
 
 import { getPageEdits, savePageEdits, savePageEditsSchema } from '../controllers/pageEdit.controller.js';
+import {
+  brochureBodySchema,
+  brochureUpdateSchema,
+  createBrochure,
+  deleteBrochure,
+  listBrochures,
+  updateBrochure,
+} from '../controllers/brochure.controller.js';
 
 const router = Router();
 
@@ -91,6 +99,12 @@ router.get('/enquiries', listEnquiries);
 router.get('/enquiries/export', exportEnquiriesCsv);
 router.put('/enquiries/:id', validate(updateEnquirySchema), updateEnquiry);
 router.delete('/enquiries/:id', deleteEnquiry);
+
+// Itinerary Brochures (PDF uploads)
+router.get('/brochures', listBrochures);
+router.post('/brochures', validate(brochureBodySchema), createBrochure);
+router.put('/brochures/:id', validate(brochureUpdateSchema), updateBrochure);
+router.delete('/brochures/:id', deleteBrochure);
 
 // API Keys
 router.get('/api-keys', listApiKeys);
