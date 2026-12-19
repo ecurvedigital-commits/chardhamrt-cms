@@ -35,6 +35,7 @@ import {
 } from '../controllers/adminContent.controller.js';
 
 import { getPageEdits, savePageEdits, savePageEditsSchema } from '../controllers/pageEdit.controller.js';
+import { syncGoogleReviews } from '../controllers/googleReviews.controller.js';
 import {
   brochureBodySchema,
   brochureUpdateSchema,
@@ -93,6 +94,7 @@ mountCrud('/partners', partnerCrud);
 mountCrud('/certifications', certificationCrud);
 mountCrud('/faqs', faqCrud);
 mountCrud('/testimonials', testimonialCrud);
+router.post('/testimonials/sync-google', syncGoogleReviews);
 
 // Enquiries
 router.get('/enquiries', listEnquiries);
