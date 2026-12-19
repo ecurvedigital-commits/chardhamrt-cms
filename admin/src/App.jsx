@@ -5,7 +5,6 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
-import DashboardPage from './pages/DashboardPage.jsx';
 import VisualEditorPage from './pages/VisualEditorPage.jsx';
 import SiteSettingsPage from './pages/SiteSettingsPage.jsx';
 import NavigationPage from './pages/NavigationPage.jsx';
@@ -19,7 +18,6 @@ import CertificationsPage from './pages/CertificationsPage.jsx';
 import FaqsPage from './pages/FaqsPage.jsx';
 import TestimonialsPage from './pages/TestimonialsPage.jsx';
 import FooterPage from './pages/FooterPage.jsx';
-import EnquiriesPage from './pages/EnquiriesPage.jsx';
 import ApiKeysPage from './pages/ApiKeysPage.jsx';
 
 const queryClient = new QueryClient({
@@ -62,7 +60,7 @@ function ProtectedRoutes() {
   return (
     <Routes>
       <Route path="/" element={<AdminLayout />}>
-        <Route index element={<DashboardPage />} />
+        <Route index element={<Navigate to="/visual-editor" replace />} />
         <Route path="visual-editor" element={<VisualEditorPage />} />
         <Route path="site-settings" element={<SiteSettingsPage />} />
         <Route path="navigation" element={<NavigationPage />} />
@@ -76,11 +74,10 @@ function ProtectedRoutes() {
         <Route path="faqs" element={<FaqsPage />} />
         <Route path="testimonials" element={<TestimonialsPage />} />
         <Route path="footer" element={<FooterPage />} />
-        <Route path="enquiries" element={<EnquiriesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/visual-editor" replace />} />
     </Routes>
   );
 }

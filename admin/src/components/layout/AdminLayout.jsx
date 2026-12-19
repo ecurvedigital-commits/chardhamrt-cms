@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
   Settings,
   Menu as MenuIcon,
   Film,
@@ -14,7 +13,6 @@ import {
   HelpCircle,
   MessageSquareQuote,
   FileText,
-  Inbox,
   KeyRound,
   Lock,
   LogOut,
@@ -26,7 +24,6 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import PreviewJsonModal from '../ui/PreviewJsonModal.jsx';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/visual-editor', label: 'Visual Site Editor', icon: Wand2 },
   { to: '/site-settings', label: 'Site Settings', icon: Settings },
   { to: '/navigation', label: 'Navigation', icon: MenuIcon },
@@ -40,7 +37,6 @@ const NAV_ITEMS = [
   { to: '/faqs', label: 'FAQs', icon: HelpCircle },
   { to: '/testimonials', label: 'Testimonials', icon: MessageSquareQuote },
   { to: '/footer', label: 'Footer & Enquiry', icon: FileText },
-  { to: '/enquiries', label: 'Enquiries', icon: Inbox },
   { to: '/api-keys', label: 'API Keys', icon: KeyRound },
   { to: '/change-password', label: 'Change Password', icon: Lock },
 ];

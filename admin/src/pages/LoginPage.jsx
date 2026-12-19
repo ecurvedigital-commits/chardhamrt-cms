@@ -24,7 +24,7 @@ export default function LoginPage() {
       if (user.mustChangePassword) {
         navigate('/change-password', { replace: true });
       } else {
-        navigate('/', { replace: true });
+        navigate('/visual-editor', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Login failed');
