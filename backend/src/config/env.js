@@ -26,9 +26,14 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret-change-in-prod',
   jwtExpires: process.env.JWT_EXPIRES || '7d',
   cookieSecure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
+  cookieSameSite:
+    process.env.COOKIE_SAMESITE ||
+    (process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production' ? 'none' : 'lax'),
   corsOrigins: parseList(process.env.CORS_ORIGINS, [
     'http://localhost:5173',
     'http://localhost:3000',
+    'https://chardhamrt.com',
+    'https://www.chardhamrt.com',
   ]),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@chardhamrt.com',
   adminPassword: process.env.ADMIN_PASSWORD || '123456',

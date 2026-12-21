@@ -31,7 +31,7 @@ function setAuthCookie(res, userId) {
   res.cookie('cdrt_token', token, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: env.isProd ? 'strict' : 'lax',
+    sameSite: env.cookieSameSite,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -88,7 +88,7 @@ export const logout = asyncHandler(async (req, res) => {
   res.clearCookie('cdrt_token', {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: env.isProd ? 'strict' : 'lax',
+    sameSite: env.cookieSameSite,
     path: '/',
   });
   return ok(res, null, 'Logged out successfully');
