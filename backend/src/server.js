@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
@@ -69,6 +72,21 @@ async function bootstrap() {
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRoutes);
   app.use('/api/admin', adminRoutes);
+
+  // Serve built CMS Admin Panel from the same server when admin/dist exists
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const adminDist = path.resolve(__dirname, '../../..', 'admin', 'dist');
+  const adminIndex = path.join(adminDist, 'index.html');
+  if (fs.existsSync(adminIndex)) {
+    app.use(express.static(adminDist));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+        return next();
+      }
+      return res.sendFile(adminIndex);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
