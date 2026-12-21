@@ -16,6 +16,8 @@ import { ensureUploadsDir, getUploadsRoot } from './services/storage.service.js'
 import authRoutes from './routes/auth.routes.js';
 import publicRoutes from './routes/public.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import AdminUser from './models/AdminUser.js';
+import bcrypt from 'bcryptjs';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { ok } from './utils/apiResponse.js';
 
@@ -23,6 +25,19 @@ async function bootstrap() {
   assertProductionSecurity(env);
   await ensureUploadsDir();
   await connectDB();
+
+  // Auto-create initial admin account on a fresh empty database
+  const adminCount = await AdminUser.countDocuments();
+  if (adminCount === 0 && env.adminEmail && env.adminPassword) {
+    const passwordHash = await bcrypt.hash(env.adminPassword, 12);
+    await AdminUser.create({
+      email: env.adminEmail.toLowerCase().trim(),
+      passwordHash,
+      mustChangePassword: false,
+      isActive: true,
+    });
+    console.log(`[Bootstrap] Created initial admin user: ${env.adminEmail}`);
+  }
 
   const app = express();
   app.set('trust proxy', 1);
