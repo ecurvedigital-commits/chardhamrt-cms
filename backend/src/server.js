@@ -30,22 +30,25 @@ async function bootstrap() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: false,
     })
   );
 
-  app.use(
-    cors({
-      origin: (origin, cb) => {
-        // Allow server-to-server / curl / same-origin requests with no Origin header
-        if (!origin) return cb(null, true);
-        if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
-          return cb(null, true);
-        }
-        return cb(new Error(`CORS blocked for origin: ${origin}`));
-      },
-      credentials: true,
-    })
-  );
+  // Allow CORS on API routes only — never block static JS/CSS/admin assets
+  const apiCors = cors({
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      if (
+        env.corsOrigins.includes('*') ||
+        env.corsOrigins.includes(origin) ||
+        origin.endsWith('.hostingersite.com')
+      ) {
+        return cb(null, true);
+      }
+      return cb(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+  });
 
   app.use(compression());
   app.use(morgan(env.isProd ? 'combined' : 'dev'));
@@ -69,9 +72,9 @@ async function bootstrap() {
     });
   });
 
-  app.use('/api/auth', authRoutes);
-  app.use('/api/public', publicRoutes);
-  app.use('/api/admin', adminRoutes);
+  app.use('/api/auth', apiCors, authRoutes);
+  app.use('/api/public', apiCors, publicRoutes);
+  app.use('/api/admin', apiCors, adminRoutes);
 
   // Serve built CMS Admin Panel from the same server when admin/dist exists
   const __filename = fileURLToPath(import.meta.url);
