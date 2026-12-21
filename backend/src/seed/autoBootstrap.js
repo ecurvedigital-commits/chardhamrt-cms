@@ -89,6 +89,17 @@ const DEFAULT_TESTIMONIAL = {
   isActive: true,
 };
 
+const LIVE_BROCHURE_PDFS = {
+  '/chardham_english.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-9n-10d.pdf', originalName: 'char-dham-yatra-9n-10d.pdf', fileSize: 2086666, duration: '9 Nights / 10 Days' },
+  '/chardham.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-9n-10d.pdf', originalName: 'char-dham-yatra-9n-10d.pdf', fileSize: 2086666, duration: '9 Nights / 10 Days' },
+  '/gujrati.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-9n-10d.pdf', originalName: 'char-dham-yatra-9n-10d.pdf', fileSize: 2086666, duration: '9 Nights / 10 Days' },
+  '/chardham_10days.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-9n-10d.pdf', originalName: 'char-dham-yatra-9n-10d.pdf', fileSize: 2086666, duration: '9 Nights / 10 Days' },
+  '/complete_chardham.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-11n-12d.pdf', originalName: 'char-dham-yatra-11n-12d.pdf', fileSize: 2170552, duration: '11 Nights / 12 Days' },
+  '/family_yartra.html': { pdfUrl: 'https://chardhamrt.com/brochures/char-dham-yatra-11n-12d.pdf', originalName: 'char-dham-yatra-11n-12d.pdf', fileSize: 2170552, duration: '11 Nights / 12 Days' },
+  '/keder_badri.html': { pdfUrl: 'https://chardhamrt.com/brochures/do-dham-yatra-5n-6d.pdf', originalName: 'do-dham-yatra-5n-6d.pdf', fileSize: 1897922, duration: '5 Nights / 6 Days' },
+  '/nepal.html': { pdfUrl: 'https://chardhamrt.com/brochures/nepal-tour-9n-10d.pdf', originalName: 'nepal-tour-9n-10d.pdf', fileSize: 1310720, duration: '9 Nights / 10 Days' },
+};
+
 export async function ensureDatabaseSeeded() {
   try {
     if ((await SiteSettings.countDocuments()) === 0) {
@@ -166,15 +177,49 @@ export async function ensureDatabaseSeeded() {
 
     if ((await Brochure.countDocuments()) === 0) {
       await Brochure.insertMany(
-        DEFAULT_BROCHURES.map((b) => ({
-          ...b,
-          pdfUrl: '',
-          originalName: '',
-          fileSize: 0,
-          isActive: true,
-        }))
+        DEFAULT_BROCHURES.map((b) => {
+          const live = LIVE_BROCHURE_PDFS[b.routePath];
+          return {
+            ...b,
+            duration: live?.duration || b.duration,
+            pdfUrl: live?.pdfUrl || '',
+            originalName: live?.originalName || '',
+            fileSize: live?.fileSize || 0,
+            isActive: true,
+          };
+        })
       );
       console.log('[Bootstrap] Seeded Brochures (25)');
+    } else {
+      // Backfill already-hosted PDF URLs on brochures that still have no PDF attached
+      let patched = 0;
+      for (const [routePath, live] of Object.entries(LIVE_BROCHURE_PDFS)) {
+        const res = await Brochure.updateOne(
+          { routePath, $or: [{ pdfUrl: '' }, { pdfUrl: { $exists: false } }] },
+          { $set: { pdfUrl: live.pdfUrl, originalName: live.originalName, fileSize: live.fileSize, duration: live.duration } }
+        );
+        if (res.modifiedCount > 0) patched += 1;
+      }
+      if (patched > 0) {
+        console.log(`[Bootstrap] Attached live PDF URLs to ${patched} existing brochures`);
+      }
+    }
+
+    // Ensure the 8-day Do Dham brochure entry also exists
+    const doDham8 = await Brochure.findOne({ routePath: '/keder_badri.html?days=8' }).lean();
+    if (!doDham8) {
+      await Brochure.create({
+        title: 'Do Dham (Kedarnath & Badrinath) — 8 Days',
+        category: 'Char Dham & Do Dham',
+        duration: '7 Nights / 8 Days',
+        routePath: '/keder_badri.html?days=8',
+        pdfUrl: 'https://chardhamrt.com/brochures/do-dham-yatra-7n-8d.pdf',
+        originalName: 'do-dham-yatra-7n-8d.pdf',
+        fileSize: 1981808,
+        sortOrder: 26,
+        isActive: true,
+      });
+      console.log('[Bootstrap] Added Do Dham 8 Days PDF brochure');
     }
 
     if ((await StoryItem.countDocuments()) === 0) {
