@@ -76,7 +76,7 @@ async function bootstrap() {
   // Serve built CMS Admin Panel from the same server when admin/dist exists
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
-  const adminDist = path.resolve(__dirname, '../../..', 'admin', 'dist');
+  const adminDist = path.resolve(__dirname, '../..', 'admin', 'dist');
   const adminIndex = path.join(adminDist, 'index.html');
   if (fs.existsSync(adminIndex)) {
     app.use(express.static(adminDist));
