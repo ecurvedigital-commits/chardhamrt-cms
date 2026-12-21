@@ -18,6 +18,7 @@ import publicRoutes from './routes/public.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import AdminUser from './models/AdminUser.js';
 import bcrypt from 'bcryptjs';
+import { ensureDatabaseSeeded } from './seed/autoBootstrap.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { ok } from './utils/apiResponse.js';
 
@@ -38,6 +39,9 @@ async function bootstrap() {
     });
     console.log(`[Bootstrap] Created initial admin user: ${env.adminEmail}`);
   }
+
+  // Auto-populate empty collections so every CMS tab shows real data immediately
+  await ensureDatabaseSeeded();
 
   const app = express();
   app.set('trust proxy', 1);
