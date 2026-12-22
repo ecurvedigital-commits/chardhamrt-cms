@@ -176,20 +176,30 @@ export async function ensureDatabaseSeeded() {
     }
 
     if ((await Brochure.countDocuments()) === 0) {
-      await Brochure.insertMany(
-        DEFAULT_BROCHURES.map((b) => {
-          const live = LIVE_BROCHURE_PDFS[b.routePath];
-          return {
-            ...b,
-            duration: live?.duration || b.duration,
-            pdfUrl: live?.pdfUrl || '',
-            originalName: live?.originalName || '',
-            fileSize: live?.fileSize || 0,
-            isActive: true,
-          };
-        })
-      );
-      console.log('[Bootstrap] Seeded Brochures (25)');
+      const initialDocs = DEFAULT_BROCHURES.map((b) => {
+        const live = LIVE_BROCHURE_PDFS[b.routePath];
+        return {
+          ...b,
+          duration: live?.duration || b.duration,
+          pdfUrl: live?.pdfUrl || '',
+          originalName: live?.originalName || '',
+          fileSize: live?.fileSize || 0,
+          isActive: true,
+        };
+      });
+      initialDocs.push({
+        title: 'Do Dham (Kedarnath & Badrinath) — 8 Days',
+        category: 'Char Dham & Do Dham',
+        duration: '7 Nights / 8 Days',
+        routePath: '/keder_badri.html?days=8',
+        pdfUrl: 'https://chardhamrt.com/brochures/do-dham-yatra-7n-8d.pdf',
+        originalName: 'do-dham-yatra-7n-8d.pdf',
+        fileSize: 1981808,
+        sortOrder: 26,
+        isActive: true,
+      });
+      await Brochure.insertMany(initialDocs);
+      console.log(`[Bootstrap] Seeded Brochures (${initialDocs.length})`);
     } else {
       // Backfill already-hosted PDF URLs on brochures that still have no PDF attached
       let patched = 0;
@@ -203,23 +213,6 @@ export async function ensureDatabaseSeeded() {
       if (patched > 0) {
         console.log(`[Bootstrap] Attached live PDF URLs to ${patched} existing brochures`);
       }
-    }
-
-    // Ensure the 8-day Do Dham brochure entry also exists
-    const doDham8 = await Brochure.findOne({ routePath: '/keder_badri.html?days=8' }).lean();
-    if (!doDham8) {
-      await Brochure.create({
-        title: 'Do Dham (Kedarnath & Badrinath) — 8 Days',
-        category: 'Char Dham & Do Dham',
-        duration: '7 Nights / 8 Days',
-        routePath: '/keder_badri.html?days=8',
-        pdfUrl: 'https://chardhamrt.com/brochures/do-dham-yatra-7n-8d.pdf',
-        originalName: 'do-dham-yatra-7n-8d.pdf',
-        fileSize: 1981808,
-        sortOrder: 26,
-        isActive: true,
-      });
-      console.log('[Bootstrap] Added Do Dham 8 Days PDF brochure');
     }
 
     if ((await StoryItem.countDocuments()) === 0) {

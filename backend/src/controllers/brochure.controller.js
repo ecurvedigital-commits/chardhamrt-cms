@@ -111,6 +111,6 @@ export const getPublicBrochures = asyncHandler(async (req, res) => {
     .select('title category duration routePath pdfUrl originalName fileSize sortOrder')
     .sort({ category: 1, sortOrder: 1, createdAt: 1 })
     .lean();
-  res.set('Cache-Control', 'public, max-age=60');
+  res.set('Cache-Control', 'no-store');
   return ok(res, items);
 });
