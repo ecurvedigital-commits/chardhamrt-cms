@@ -42,8 +42,14 @@ import {
   createBrochure,
   deleteBrochure,
   listBrochures,
+  reorderBrochures,
   updateBrochure,
 } from '../controllers/brochure.controller.js';
+import {
+  galleryBodySchema,
+  galleryCrud,
+  galleryUpdateSchema,
+} from '../controllers/gallery.controller.js';
 
 const router = Router();
 
@@ -90,6 +96,12 @@ function mountCrud(basePath, crud) {
 mountCrud('/navigation', navigationCrud);
 mountCrud('/packages', packageCrud);
 mountCrud('/stories', storyCrud);
+// Gallery (photos & videos with optional captions/categories)
+router.get('/gallery', galleryCrud.list);
+router.post('/gallery', validate(galleryBodySchema), galleryCrud.create);
+router.patch('/gallery/reorder', validate(reorderSchema), galleryCrud.reorder);
+router.put('/gallery/:id', validate(galleryUpdateSchema), galleryCrud.update);
+router.delete('/gallery/:id', galleryCrud.remove);
 mountCrud('/partners', partnerCrud);
 mountCrud('/certifications', certificationCrud);
 mountCrud('/faqs', faqCrud);
@@ -105,6 +117,7 @@ router.delete('/enquiries/:id', deleteEnquiry);
 // Itinerary Brochures (PDF uploads)
 router.get('/brochures', listBrochures);
 router.post('/brochures', validate(brochureBodySchema), createBrochure);
+router.patch('/brochures/reorder', validate(reorderSchema), reorderBrochures);
 router.put('/brochures/:id', validate(brochureUpdateSchema), updateBrochure);
 router.delete('/brochures/:id', deleteBrochure);
 

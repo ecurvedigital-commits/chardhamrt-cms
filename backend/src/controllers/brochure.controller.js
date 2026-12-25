@@ -106,6 +106,19 @@ export const deleteBrochure = asyncHandler(async (req, res) => {
   return ok(res, { id }, 'Brochure deleted successfully');
 });
 
+export const reorderBrochures = asyncHandler(async (req, res) => {
+  const { orderedIds } = req.validated.body;
+  const ops = orderedIds.map((id, idx) => ({
+    updateOne: {
+      filter: { _id: id },
+      update: { $set: { sortOrder: idx } },
+    },
+  }));
+  await Brochure.bulkWrite(ops);
+  const items = await Brochure.find().sort({ category: 1, sortOrder: 1, createdAt: 1 }).lean();
+  return ok(res, items, 'Brochure order updated');
+});
+
 export const getPublicBrochures = asyncHandler(async (req, res) => {
   const items = await Brochure.find({ isActive: true })
     .select('title category duration routePath pdfUrl originalName fileSize sortOrder')
