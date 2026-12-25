@@ -5,6 +5,7 @@ import { apiRequest, resolveMediaUrl, uploadMediaFile } from '../api/client.js';
 import { useToast } from '../context/ToastContext.jsx';
 import Switch from '../components/ui/Switch.jsx';
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
+import SortableList from '../components/ui/SortableList.jsx';
 
 const CATEGORIES = [
   'Char Dham & Do Dham',
@@ -113,6 +114,29 @@ export default function BrochuresPage() {
     },
     onError: (err) => toast.error(err.message || 'Delete failed'),
   });
+
+  const reorderMutation = useMutation({
+    mutationFn: (orderedIds) =>
+      apiRequest('/api/admin/brochures/reorder', { method: 'PATCH', body: { orderedIds } }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['brochures'], updated);
+      toast.success('Brochure order updated');
+    },
+    onError: (err) => toast.error(err.message || 'Could not reorder brochures'),
+  });
+
+  const groupedItems = useMemo(() => {
+    const groups = new Map();
+    for (const item of items) {
+      const cat = item.category || CATEGORIES[0];
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(item);
+    }
+    return Array.from(groups.entries()).map(([category, groupItems]) => ({
+      category,
+      items: groupItems,
+    }));
+  }, [items]);
 
   const openNew = () => {
     setEditing(null);
@@ -438,9 +462,14 @@ export default function BrochuresPage() {
       {/* Existing Brochures List */}
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">
-            All Trip Brochures ({items.length})
-          </h2>
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              All Trip Brochures ({items.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Drag the handle or use the arrows to reorder itineraries within each category.
+            </p>
+          </div>
           <p className="text-xs text-slate-500">
             {items.filter((i) => i.pdfUrl).length} PDF uploaded ·{' '}
             {items.filter((i) => !i.pdfUrl).length} waiting for PDF
@@ -454,84 +483,93 @@ export default function BrochuresPage() {
             No brochures yet. Use the form above to add your first trip itinerary PDF.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100">
-            {items.map((item) => (
-              <div
-                key={item._id}
-                className="flex flex-wrap items-center justify-between gap-4 py-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-slate-900">{item.title}</p>
-                    <span className="rounded-full bg-saffron-50 px-2 py-0.5 text-[11px] font-medium text-saffron-700">
-                      {item.category}
-                    </span>
-                    {item.pdfUrl ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                        PDF Ready
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
-                        No PDF yet
-                      </span>
-                    )}
-                    {!item.isActive && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-                        Hidden
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {item.duration || 'Itinerary'}
-                    {item.pdfUrl
-                      ? ` · PDF: ${item.originalName || 'uploaded.pdf'} ${
-                          item.fileSize ? `(${formatFileSize(item.fileSize)})` : ''
-                        }`
-                      : ' · Click Upload PDF to attach brochure'}
-                  </p>
+          <div className="space-y-6">
+            {groupedItems.map((group) => (
+              <div key={group.category} className="space-y-2">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-saffron-700">
+                    {group.category} ({group.items.length})
+                  </h3>
                 </div>
+                <SortableList
+                  items={group.items}
+                  onReorder={(next) => reorderMutation.mutate(next.map((i) => i._id))}
+                  renderItem={(item) => (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900">{item.title}</p>
+                          {item.pdfUrl ? (
+                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                              PDF Ready
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                              No PDF yet
+                            </span>
+                          )}
+                          {!item.isActive && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                              Hidden
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {item.duration || 'Itinerary'}
+                          {item.pdfUrl
+                            ? ` · PDF: ${item.originalName || 'uploaded.pdf'} ${
+                                item.fileSize ? `(${formatFileSize(item.fileSize)})` : ''
+                              }`
+                            : ' · Click Upload PDF to attach brochure'}
+                        </p>
+                      </div>
 
-                <div className="flex items-center gap-2">
-                  {item.pdfUrl && (
-                    <a
-                      href={resolveMediaUrl(item.pdfUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-secondary py-1.5 text-xs"
-                    >
-                      <FileDown className="h-3.5 w-3.5" />
-                      View PDF
-                    </a>
+                      <div className="flex items-center gap-2">
+                        {item.pdfUrl && (
+                          <a
+                            href={resolveMediaUrl(item.pdfUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-secondary py-1.5 text-xs"
+                          >
+                            <FileDown className="h-3.5 w-3.5" />
+                            View PDF
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openEdit(item);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className={
+                            item.pdfUrl ? 'btn-secondary py-1.5 text-xs' : 'btn-primary py-1.5 text-xs'
+                          }
+                        >
+                          {item.pdfUrl ? (
+                            <>
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-3.5 w-3.5" />
+                              Upload PDF
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          className="rounded-lg p-2 text-red-500 hover:bg-red-50"
+                          aria-label="Delete brochure"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      openEdit(item);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={item.pdfUrl ? 'btn-secondary py-1.5 text-xs' : 'btn-primary py-1.5 text-xs'}
-                  >
-                    {item.pdfUrl ? (
-                      <>
-                        <Pencil className="h-3.5 w-3.5" />
-                        Edit
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-3.5 w-3.5" />
-                        Upload PDF
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(item)}
-                    className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                    aria-label="Delete brochure"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                />
               </div>
             ))}
           </div>
